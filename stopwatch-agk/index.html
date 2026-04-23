@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stopwatch & Countdown Timer</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: sans-serif;
+      background: #f8f8f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* Mode selector */
+    .mode-selector {
+      display: flex;
+      gap: 0;
+      border: 3px solid #1a1a1a;
+      border-radius: 16px;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 14px 0;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      background: #ffffff;
+      color: #1a1a1a;
+      transition: background 0.15s, color 0.15s;
+      letter-spacing: 0.05em;
+    }
+
+    .mode-btn:first-child {
+      border-right: 3px solid #1a1a1a;
+    }
+
+    .mode-btn.active {
+      background: #1a1a1a;
+      color: #ffffff;
+    }
+
+    /* Time display */
+    .display {
+      position: relative;
+      background: #e8eeff;
+      border: 4px solid #1a1a1a;
+      border-radius: 24px;
+      padding: 36px 32px 40px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .time-main {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: clamp(3rem, 14vw, 5.5rem);
+      font-weight: 700;
+      color: #1a1a1a;
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
+
+    .time-ms {
+      position: absolute;
+      bottom: 12px;
+      right: 18px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: clamp(1rem, 4vw, 1.4rem);
+      font-weight: 700;
+      color: #1a1a1a;
+      opacity: 0.7;
+    }
+
+    /* Countdown controls */
+    .countdown-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .preset-buttons {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .preset-btn {
+      flex: 1;
+      padding: 12px 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: 3px solid #1a1a1a;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #1a1a1a;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .preset-btn:hover {
+      background: #1a1a1a;
+      color: #ffffff;
+    }
+
+    .custom-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+    }
+
+    .custom-input {
+      flex: 1;
+      padding: 12px 16px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border: 3px solid #1a1a1a;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #1a1a1a;
+      outline: none;
+      text-align: center;
+      letter-spacing: 0.05em;
+    }
+
+    .custom-input:focus {
+      background: #e8eeff;
+    }
+
+    .set-btn {
+      padding: 12px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: 3px solid #1a1a1a;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #1a1a1a;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+      white-space: nowrap;
+    }
+
+    .set-btn:hover {
+      background: #1a1a1a;
+      color: #ffffff;
+    }
+
+    /* Shared control buttons */
+    .controls {
+      display: flex;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .ctrl-btn {
+      flex: 1;
+      padding: 22px 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      border: 4px solid #1a1a1a;
+      border-radius: 20px;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: filter 0.12s, transform 0.08s;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+      filter: brightness(0.9);
+    }
+
+    .btn-start {
+      background: #00ee00;
+      color: #1a1a1a;
+    }
+
+    .btn-start.running {
+      background: #ffcc00;
+    }
+
+    .btn-clear {
+      background: #ff3333;
+      color: #1a1a1a;
+    }
+
+    /* Alert overlay when countdown ends */
+    .alert-flash {
+      animation: flash 0.4s ease-in-out 5;
+    }
+
+    @keyframes flash {
+      0%, 100% { background: #e8eeff; }
+      50%       { background: #ff3333; }
+    }
+
+    /* Hidden utility */
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 400px) {
+      .preset-btn { font-size: 0.85rem; padding: 10px 0; }
+      .ctrl-btn   { padding: 18px 0; font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+
+    <!-- Mode selector -->
+    <div class="mode-selector" role="group" aria-label="Timer mode">
+      <button class="mode-btn active" id="btn-mode-stopwatch" aria-pressed="true">STOPWATCH</button>
+      <button class="mode-btn"        id="btn-mode-countdown" aria-pressed="false">COUNTDOWN</button>
+    </div>
+
+    <!-- Time display -->
+    <div class="display" id="display" aria-live="polite" aria-atomic="true">
+      <div class="time-main" id="time-main">00:00:00</div>
+      <div class="time-ms"   id="time-ms">000</div>
+    </div>
+
+    <!-- Countdown-only controls (hidden in stopwatch mode) -->
+    <div class="countdown-controls hidden" id="countdown-controls">
+      <div class="preset-buttons">
+        <button class="preset-btn" data-seconds="60">1 min</button>
+        <button class="preset-btn" data-seconds="300">5 min</button>
+        <button class="preset-btn" data-seconds="600">10 min</button>
+      </div>
+      <div class="custom-input-row">
+        <input
+          class="custom-input"
+          id="custom-input"
+          type="text"
+          maxlength="8"
+          placeholder="HH:MM:SS"
+          aria-label="Custom countdown time in HH:MM:SS format"
+        />
+        <button class="set-btn" id="btn-set">SET</button>
+      </div>
+    </div>
+
+    <!-- Shared Start / Clear controls -->
+    <div class="controls">
+      <button class="ctrl-btn btn-start" id="btn-start">START</button>
+      <button class="ctrl-btn btn-clear" id="btn-clear">CLEAR</button>
+    </div>
+
+  </main>
+
+  <script>
+    // ── State ────────────────────────────────────────────────────────────────
+    const MODE = { STOPWATCH: 'stopwatch', COUNTDOWN: 'countdown' };
+
+    let mode        = MODE.STOPWATCH;
+    let running     = false;
+    let startTime   = 0;   // performance.now() snapshot when (re)started
+    let elapsed     = 0;   // accumulated ms before last pause
+    let countdownMs = 0;   // total ms set for countdown
+    let rafId       = null;
+
+    // ── DOM refs ─────────────────────────────────────────────────────────────
+    const display       = document.getElementById('display');
+    const timeMain      = document.getElementById('time-main');
+    const timeMs        = document.getElementById('time-ms');
+    const cdControls    = document.getElementById('countdown-controls');
+    const customInput   = document.getElementById('custom-input');
+    const btnStart      = document.getElementById('btn-start');
+    const btnClear      = document.getElementById('btn-clear');
+    const btnModeStop   = document.getElementById('btn-mode-stopwatch');
+    const btnModeCount  = document.getElementById('btn-mode-countdown');
+
+    // ── Formatting helpers ───────────────────────────────────────────────────
+    function pad(n, digits = 2) {
+      return String(Math.floor(n)).padStart(digits, '0');
+    }
+
+    function msToDisplay(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const h  = Math.floor(totalSec / 3600);
+      const m  = Math.floor((totalSec % 3600) / 60);
+      const s  = totalSec % 60;
+      const cs = Math.floor((ms % 1000) / 10); // centiseconds (2 digits shown as 3-char group)
+      return { main: `${pad(h)}:${pad(m)}:${pad(s)}`, ms: pad(ms % 1000, 3) };
+    }
+
+    function renderTime(ms) {
+      const { main, ms: millis } = msToDisplay(ms);
+      timeMain.textContent = main;
+      timeMs.textContent   = millis;
+    }
+
+    // ── Animation loop ───────────────────────────────────────────────────────
+    function tick() {
+      const now     = performance.now();
+      const current = elapsed + (now - startTime);
+
+      if (mode === MODE.STOPWATCH) {
+        renderTime(current);
+      } else {
+        const remaining = Math.max(countdownMs - current, 0);
+        renderTime(remaining);
+
+        if (remaining === 0) {
+          stop();
+          onCountdownEnd();
+          return;
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    // ── Timer controls ───────────────────────────────────────────────────────
+    function start() {
+      if (mode === MODE.COUNTDOWN && countdownMs === 0) return;
+      running   = true;
+      startTime = performance.now();
+      rafId     = requestAnimationFrame(tick);
+      btnStart.textContent = 'PAUSE';
+      btnStart.classList.add('running');
+    }
+
+    function pause() {
+      running = false;
+      elapsed += performance.now() - startTime;
+      cancelAnimationFrame(rafId);
+      btnStart.textContent = 'RESUME';
+      btnStart.classList.remove('running');
+    }
+
+    function stop() {
+      running = false;
+      cancelAnimationFrame(rafId);
+      btnStart.textContent = 'START';
+      btnStart.classList.remove('running');
+    }
+
+    function reset() {
+      stop();
+      elapsed = 0;
+      renderTime(mode === MODE.COUNTDOWN ? countdownMs : 0);
+    }
+
+    function onCountdownEnd() {
+      display.classList.add('alert-flash');
+      display.addEventListener('animationend', () => {
+        display.classList.remove('alert-flash');
+      }, { once: true });
+      // audible beep via Web Audio API if available
+      try {
+        const ctx  = new (window.AudioContext || window.webkitAudioContext)();
+        const osc  = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.4, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.8);
+      } catch (_) { /* audio not available */ }
+    }
+
+    // ── Countdown time setters ───────────────────────────────────────────────
+    function setCountdown(seconds) {
+      stop();
+      elapsed      = 0;
+      countdownMs  = seconds * 1000;
+      renderTime(countdownMs);
+    }
+
+    function parseCustomInput(value) {
+      // accept HH:MM:SS or MM:SS or plain seconds
+      const parts = value.trim().split(':').map(Number);
+      if (parts.some(isNaN)) return null;
+      if (parts.length === 3) {
+        const [h, m, s] = parts;
+        return (h * 3600 + m * 60 + s) * 1000;
+      }
+      if (parts.length === 2) {
+        const [m, s] = parts;
+        return (m * 60 + s) * 1000;
+      }
+      if (parts.length === 1 && parts[0] > 0) {
+        return parts[0] * 1000;
+      }
+      return null;
+    }
+
+    // ── Mode switching ───────────────────────────────────────────────────────
+    function switchMode(newMode) {
+      if (newMode === mode) return;
+      mode = newMode;
+      stop();
+      elapsed     = 0;
+      countdownMs = 0;
+      renderTime(0);
+
+      const isCountdown = mode === MODE.COUNTDOWN;
+      cdControls.classList.toggle('hidden', !isCountdown);
+      btnModeStop.classList.toggle('active', !isCountdown);
+      btnModeCount.classList.toggle('active', isCountdown);
+      btnModeStop.setAttribute('aria-pressed', String(!isCountdown));
+      btnModeCount.setAttribute('aria-pressed', String(isCountdown));
+      btnStart.textContent = 'START';
+    }
+
+    // ── Event listeners ──────────────────────────────────────────────────────
+    btnModeStop.addEventListener('click', () => switchMode(MODE.STOPWATCH));
+    btnModeCount.addEventListener('click', () => switchMode(MODE.COUNTDOWN));
+
+    btnStart.addEventListener('click', () => {
+      if (running) {
+        pause();
+      } else {
+        start();
+      }
+    });
+
+    btnClear.addEventListener('click', () => {
+      reset();
+    });
+
+    // Preset buttons
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setCountdown(Number(btn.dataset.seconds));
+      });
+    });
+
+    // Custom input SET button
+    document.getElementById('btn-set').addEventListener('click', () => {
+      const ms = parseCustomInput(customInput.value);
+      if (ms !== null && ms > 0) {
+        setCountdown(ms / 1000);
+        customInput.value = '';
+      } else {
+        customInput.focus();
+        customInput.select();
+      }
+    });
+
+    // Allow pressing Enter in the custom input field
+    customInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('btn-set').click();
+    });
+
+    // ── Initial render ───────────────────────────────────────────────────────
+    renderTime(0);
+  </script>
+</body>
+</html>
